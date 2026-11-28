@@ -1,22 +1,35 @@
 # NovaTapAndroid
 
-An Android auto-tap utility prototype with a gaming-oriented floating overlay.
+Native Kotlin Android prototype for a user-controlled auto-tap overlay.
 
-## Planned features
+## Implemented
 
-- Two independently draggable circular overlay regions.
-- Independent region-size controls.
-- Configurable fixed tap interval (1–1000 ms) and randomized interval mode.
-- Region 1 constrains tap coordinates; taps must remain inside the selected region.
-- Region 2 acts as a press-and-hold activation control; releasing it requests an immediate stop.
-- Start/stop state and safeguards for cancellation and permission loss.
+- Native Android app scaffold using Kotlin and Gradle.
+- Accessibility service with two separate draggable circular overlay controls.
+- Blue circle: random tap coordinates are sampled within this circular area only.
+- Green circle: press and hold to start; release or touch cancellation stops scheduling.
+- Independent diameter sliders for the tap area (80–400 px) and hold control (64–184 px).
+- Fixed interval setting (1–1000 ms) and optional randomized interval (±30%).
+- Avoids choosing the exact same consecutive floating-point coordinate.
+- Visible accessibility overlay; no stealth or detection-evasion behavior.
 
-## Android implementation notes
+## Build
 
-The implementation is intended to use Android AccessibilityService gesture dispatch and an accessibility overlay, with explicit user-granted permissions. It will not hide its operation or attempt to evade detection.
+Open the repository in Android Studio, allow Gradle sync, then build the app debug variant.
 
-Android may cancel an in-progress accessibility gesture when another gesture is dispatched. Consequently, simultaneous press-and-hold activation and repeated dispatched taps may vary by Android version and device. A configured 1 ms interval is a requested minimum delay, not a guarantee of 1000 taps per second; actual dispatch is constrained by Android scheduling and gesture handling.
+## Setup
 
-## Status
+1. Install and open NovaTap.
+2. Set the tap interval, random mode, and the two circle diameters.
+3. Open Android Accessibility Settings and enable NovaTap.
+4. Return to the app and choose **Show floating controls**.
+5. Drag the blue circle to define the allowed tap region.
+6. Drag and hold the green circle to run. Release it to stop.
 
-Project scaffold and implementation are pending.
+## Known Android limitation
+
+Accessibility gesture dispatch is asynchronous and may cancel or interfere with other in-progress gestures, depending on Android version and device. Repeated dispatched taps can conflict with a simultaneous press-and-hold overlay interaction. A configured 1 ms interval is not a guarantee of 1000 taps/second; Android scheduling and gesture dispatch impose practical limits. Test only in apps where automation is permitted.
+
+## Not yet production-ready
+
+The repository has not yet been built or tested on a physical device. Remaining work includes persistence of overlay positions, a more robust service lifecycle, visible run-state/error reporting, edge-case testing, and device-specific validation. The APK has not been generated.
