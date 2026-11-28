@@ -161,7 +161,8 @@ class TapAccessibilityService : AccessibilityService() {
         tapInFlight = false
         lastPoint = null
         val prefs = getSharedPreferences("novatap", MODE_PRIVATE)
-        intervalMs = prefs.getInt("interval", 100).coerceIn(1, 1000)
+        val tapsPerSecond = prefs.getInt("taps_per_second", 7).coerceIn(1, 20)
+        intervalMs = (1000f / tapsPerSecond).toInt().coerceAtLeast(50)
         randomInterval = prefs.getBoolean("random", false)
         triggerView?.text = "ON"
         scheduleTap(0)
