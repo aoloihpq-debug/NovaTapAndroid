@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">NovaTap</string>
+    <string name="service_description">NovaTap displays user-controlled floating regions and dispatches taps when explicitly activated.</string>
+</resources>
