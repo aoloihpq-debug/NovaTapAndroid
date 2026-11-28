@@ -207,11 +207,11 @@ class TapAccessibilityService : AccessibilityService() {
         val accepted = dispatchGesture(gesture, object : GestureResultCallback() {
             override fun onCompleted(gestureDescription: GestureDescription?) {
                 tapInFlight = false
-                if (running) scheduleTap(nextDelay())
+                if (running) scheduleTap((nextDelay() - 40L).coerceAtLeast(0L))
             }
             override fun onCancelled(gestureDescription: GestureDescription?) {
                 tapInFlight = false
-                if (running) scheduleTap(nextDelay())
+                if (running) scheduleTap((nextDelay() - 40L).coerceAtLeast(0L))
             }
         }, null)
         if (!accepted) {
