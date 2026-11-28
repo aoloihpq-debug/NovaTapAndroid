@@ -87,6 +87,28 @@ class MainActivity : Activity() {
         })
         root.addView(holdSize)
 
+        val opacityLabel = TextView(this)
+        root.addView(opacityLabel)
+        val opacity = SeekBar(this).apply {
+            max = 90
+            progress = (prefs.getInt("opacity", 35) - 10).coerceIn(0, 90)
+        }
+        fun updateOpacityLabel(value: Int) {
+            opacityLabel.text = "Circle transparency: ${100 - value}%"
+        }
+        updateOpacityLabel(opacity.progress + 10)
+        opacity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                val percent = value + 10
+                prefs.edit().putInt("opacity", percent).apply()
+                updateOpacityLabel(percent)
+                TapAccessibilityService.instance?.updateOverlayAppearance()
+            }
+            override fun onStartTrackingTouch(bar: SeekBar?) {}
+            override fun onStopTrackingTouch(bar: SeekBar?) {}
+        })
+        root.addView(opacity)
+
         root.addView(Switch(this).apply {
             text = "Random interval (±30%)"
             isChecked = prefs.getBoolean("random", false)
