@@ -59,13 +59,6 @@ class TapAccessibilityService : AccessibilityService() {
             gravity = Gravity.CENTER
             setTextColor(0xFFFFFFFF.toInt())
             background = circleBackground(0xDD16834A.toInt())
-            setOnTouchListener { _, event ->
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> { startTapping(); true }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { stopTapping(); true }
-                    else -> true
-                }
-            }
         }
         val regionParams = overlayParams(tapSize, tapSize).apply { x = 80; y = 240 }
         val triggerParams = overlayParams(holdSize, holdSize).apply { x = 340; y = 240 }
@@ -119,6 +112,7 @@ class TapAccessibilityService : AccessibilityService() {
         private var downY = 0f
         private var startX = 0
         private var startY = 0
+        private var moved = false
         override fun onTouch(v: View, event: MotionEvent): Boolean {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -126,16 +120,27 @@ class TapAccessibilityService : AccessibilityService() {
                     downY = event.rawY
                     startX = params.x
                     startY = params.y
-                    return if (isHoldControl) false else true
+                    moved = false
+                    if (isHoldControl) startTapping()
+                    return true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    params.x = startX + (event.rawX - downX).toInt()
-                    params.y = startY + (event.rawY - downY).toInt()
-                    windowManager.updateViewLayout(view, params)
+                    val dx = event.rawX - downX
+                    val dy = event.rawY - downY
+                    if (kotlin.math.abs(dx) > 8 || kotlin.math.abs(dy) > 8) moved = true
+                    if (moved) {
+                        params.x = startX + dx.toInt()
+                        params.y = startY + dy.toInt()
+                        windowManager.updateViewLayout(view, params)
+                    }
+                    return true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (isHoldControl) stopTapping()
                     return true
                 }
             }
-            return !isHoldControl
+            return true
         }
     }
 
