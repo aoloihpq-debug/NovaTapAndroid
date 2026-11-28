@@ -51,14 +51,14 @@ class TapAccessibilityService : AccessibilityService() {
             textSize = 12f
             gravity = Gravity.CENTER
             setTextColor(0xFFFFFFFF.toInt())
-            background = circleBackground(0xAA1769AA.toInt())
+            background = circleBackground(0xFF1769AA.toInt(), getOverlayAlpha())
         }
         val trigger = RegionView().apply {
             text = "HOLD"
             textSize = 12f
             gravity = Gravity.CENTER
             setTextColor(0xFFFFFFFF.toInt())
-            background = circleBackground(0xDD16834A.toInt())
+            background = circleBackground(0xFF16834A.toInt(), getOverlayAlpha())
         }
         val regionParams = overlayParams(tapSize, tapSize).apply { x = 80; y = 240 }
         val triggerParams = overlayParams(holdSize, holdSize).apply { x = 340; y = 240 }
@@ -89,9 +89,20 @@ class TapAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun circleBackground(color: Int) = GradientDrawable().apply {
+    private fun getOverlayAlpha(): Int {
+        val percent = getSharedPreferences("novatap", MODE_PRIVATE).getInt("opacity", 35).coerceIn(10, 100)
+        return (255 * percent / 100f).toInt()
+    }
+
+    fun updateOverlayAppearance() {
+        val alpha = getOverlayAlpha()
+        tapRegion?.background = circleBackground(0xFF1769AA.toInt(), alpha)
+        triggerView?.background = circleBackground(0xFF16834A.toInt(), alpha)
+    }
+
+    private fun circleBackground(color: Int, alpha: Int) = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
-        setColor(color)
+        setColor((alpha shl 24) or (color and 0x00FFFFFF))
         setStroke(3, 0xFFFFFFFF.toInt())
     }
 
