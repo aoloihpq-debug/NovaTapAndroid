@@ -9,6 +9,7 @@ Native Kotlin Android prototype for a user-controlled auto-tap overlay.
 - Blue circle: random tap coordinates are sampled within this circular area only.
 - Green circle: press and hold to start; release or touch cancellation stops scheduling.
 - Independent diameter sliders for the tap area (80–400 px) and hold control (64–184 px).
+- Fixed white circular borders and a horizontal transparency slider (0–90% transparent fill).
 - Fixed interval setting (1–1000 ms) and optional randomized interval (±30%).
 - Avoids choosing the exact same consecutive floating-point coordinate.
 - Visible accessibility overlay; no stealth or detection-evasion behavior.
