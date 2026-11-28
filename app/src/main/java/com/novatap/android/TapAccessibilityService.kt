@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -19,7 +20,9 @@ class TapAccessibilityService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var windowManager: WindowManager
     private var tapRegion: RegionView? = null
-    private var triggerView: TextView? = null
+    private var triggerView: RegionView? = null
+    private var tapParams: WindowManager.LayoutParams? = null
+    private var holdParams: WindowManager.LayoutParams? = null
     private var running = false
     private var tapInFlight = false
     private var lastPoint: Pair<Float, Float>? = null
@@ -40,58 +43,90 @@ class TapAccessibilityService : AccessibilityService() {
 
     fun showOverlay() {
         if (tapRegion != null) return
+        val prefs = getSharedPreferences("novatap", MODE_PRIVATE)
+        val tapSize = prefs.getInt("tap_size", 220).coerceIn(80, 400)
+        val holdSize = prefs.getInt("hold_size", 112).coerceIn(64, 184)
         val region = RegionView().apply {
-            text = "TAP AREA\nDrag"
+            text = "TAP AREA"
             textSize = 12f
             gravity = Gravity.CENTER
             setTextColor(0xFFFFFFFF.toInt())
-            setBackgroundColor(0xAA1769AA.toInt())
+            background = circleBackground(0xAA1769AA.toInt())
         }
-        val trigger = TextView(this).apply {
-            text = "HOLD\nTO RUN"
+        val trigger = RegionView().apply {
+            text = "HOLD"
             textSize = 12f
             gravity = Gravity.CENTER
             setTextColor(0xFFFFFFFF.toInt())
-            setBackgroundColor(0xDD16834A.toInt())
+            background = circleBackground(0xDD16834A.toInt())
             setOnTouchListener { _, event ->
-                when (event.action) {
+                when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN -> { startTapping(); true }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { stopTapping(); true }
                     else -> true
                 }
             }
         }
-        val regionParams = overlayParams(220, 220, Gravity.TOP or Gravity.START).apply { x = 80; y = 240 }
-        val triggerParams = overlayParams(112, 112, Gravity.TOP or Gravity.START).apply { x = 340; y = 240 }
+        val regionParams = overlayParams(tapSize, tapSize).apply { x = 80; y = 240 }
+        val triggerParams = overlayParams(holdSize, holdSize).apply { x = 340; y = 240 }
         region.setOnTouchListener(DragTouchListener(region, regionParams))
+        trigger.setOnTouchListener(DragTouchListener(trigger, triggerParams, isHoldControl = true))
         windowManager.addView(region, regionParams)
         windowManager.addView(trigger, triggerParams)
         tapRegion = region
         triggerView = trigger
+        tapParams = regionParams
+        holdParams = triggerParams
     }
 
-    private fun overlayParams(w: Int, h: Int, gravityValue: Int) =
+    fun updateOverlaySizes() {
+        if (tapRegion == null || triggerView == null) return
+        val prefs = getSharedPreferences("novatap", MODE_PRIVATE)
+        val tapSize = prefs.getInt("tap_size", 220).coerceIn(80, 400)
+        val holdSize = prefs.getInt("hold_size", 112).coerceIn(64, 184)
+        tapParams?.let {
+            it.width = tapSize
+            it.height = tapSize
+            windowManager.updateViewLayout(tapRegion, it)
+        }
+        holdParams?.let {
+            it.width = holdSize
+            it.height = holdSize
+            windowManager.updateViewLayout(triggerView, it)
+        }
+    }
+
+    private fun circleBackground(color: Int) = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(color)
+        setStroke(3, 0xFFFFFFFF.toInt())
+    }
+
+    private fun overlayParams(w: Int, h: Int) =
         WindowManager.LayoutParams(
             w, h,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
-        ).apply { gravity = gravityValue }
+        ).apply { gravity = Gravity.TOP or Gravity.START }
 
     private inner class DragTouchListener(
         private val view: View,
-        private val params: WindowManager.LayoutParams
+        private val params: WindowManager.LayoutParams,
+        private val isHoldControl: Boolean = false
     ) : View.OnTouchListener {
         private var downX = 0f
         private var downY = 0f
         private var startX = 0
         private var startY = 0
         override fun onTouch(v: View, event: MotionEvent): Boolean {
-            when (event.action) {
+            when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    downX = event.rawX; downY = event.rawY
-                    startX = params.x; startY = params.y
-                    return true
+                    downX = event.rawX
+                    downY = event.rawY
+                    startX = params.x
+                    startY = params.y
+                    return if (isHoldControl) false else true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     params.x = startX + (event.rawX - downX).toInt()
@@ -100,7 +135,7 @@ class TapAccessibilityService : AccessibilityService() {
                     return true
                 }
             }
-            return true
+            return !isHoldControl
         }
     }
 
@@ -112,14 +147,14 @@ class TapAccessibilityService : AccessibilityService() {
         val prefs = getSharedPreferences("novatap", MODE_PRIVATE)
         intervalMs = prefs.getInt("interval", 100).coerceIn(1, 1000)
         randomInterval = prefs.getBoolean("random", false)
-        triggerView?.text = "RUNNING"
+        triggerView?.text = "ON"
         scheduleTap(0)
     }
 
     private fun stopTapping() {
         running = false
         handler.removeCallbacksAndMessages(null)
-        triggerView?.text = "HOLD\nTO RUN"
+        triggerView?.text = "HOLD"
     }
 
     private fun scheduleTap(delay: Long) {
@@ -133,16 +168,17 @@ class TapAccessibilityService : AccessibilityService() {
         val view = tapRegion ?: return stopTapping()
         val location = IntArray(2)
         view.getLocationOnScreen(location)
-        val rx = view.width / 2f
-        val ry = view.height / 2f
-        val cx = location[0] + rx
-        val cy = location[1] + ry
+        val radiusX = view.width / 2f
+        val radiusY = view.height / 2f
+        val centerX = location[0] + radiusX
+        val centerY = location[1] + radiusY
         var point: Pair<Float, Float>
         var attempts = 0
         do {
             val angle = Random.nextFloat() * (2f * Math.PI.toFloat())
             val radius = kotlin.math.sqrt(Random.nextFloat())
-            point = (cx + cos(angle) * radius * rx) to (cy + sin(angle) * radius * ry)
+            point = (centerX + cos(angle) * radius * radiusX) to
+                (centerY + sin(angle) * radius * radiusY)
             attempts++
         } while (point == lastPoint && attempts < 8)
         lastPoint = point
@@ -183,6 +219,8 @@ class TapAccessibilityService : AccessibilityService() {
         } catch (_: Exception) {}
         tapRegion = null
         triggerView = null
+        tapParams = null
+        holdParams = null
         instance = null
         super.onDestroy()
     }
