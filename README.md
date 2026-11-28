@@ -35,3 +35,8 @@ Accessibility gesture dispatch is asynchronous and may cancel or interfere with 
 ## Not yet production-ready
 
 The repository has not yet been built or tested on a physical device. Remaining work includes persistence of overlay positions, a more robust service lifecycle, visible run-state/error reporting, edge-case testing, and device-specific validation. The APK has not been generated.
+
+
+## Automatic APK build
+
+Every push to `main`, and every manual workflow dispatch, starts the GitHub Actions workflow **Build NovaTap APK**. When the job succeeds, download the `NovaTap-debug-apk` artifact from the workflow run. This is a debug APK, not a Play Store release. The first workflow run has not yet been verified.
