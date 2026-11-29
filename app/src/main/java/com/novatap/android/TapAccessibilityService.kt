@@ -11,6 +11,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
 import android.widget.TextView
 import kotlin.math.cos
 import kotlin.math.sin
@@ -225,6 +226,8 @@ class TapAccessibilityService : AccessibilityService() {
         val spread = (intervalMs * 0.3f).toInt().coerceAtLeast(1)
         return Random.nextInt((intervalMs - spread).coerceAtLeast(1), intervalMs + spread + 1).toLong()
     }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) { /* No event content is required. */ }
 
     override fun onInterrupt() { stopTapping() }
 
